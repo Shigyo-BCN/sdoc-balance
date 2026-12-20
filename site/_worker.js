@@ -34,10 +34,9 @@ async function voterId(req, salt) {
 }
 
 // 表结构 + 一次性迁移（把旧的「一人一票」表 votes 的存量搬进 vote_daily，记为 legacy 天）
-let schemaReady = null;
+let schemaReady = false;
 async function ensureSchema(db) {
-  if (schemaReady) return schemaReady;
-  schemaReady = (async () => {
+  if (schemaReady) return;
     await db.prepare(`CREATE TABLE IF NOT EXISTS vote_daily (
       unit TEXT NOT NULL, voter TEXT NOT NULL, day TEXT NOT NULL,
       dir TEXT NOT NULL, ts INTEGER NOT NULL,
@@ -46,15 +45,14 @@ async function ensureSchema(db) {
     await db.prepare(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`).run();
     const done = await db.prepare(`SELECT v FROM meta WHERE k = 'mig_daily_1'`).first();
     if (!done) {
-      try {
+      const oldTable = await db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'votes'`).first();
+      if (oldTable) {
         await db.prepare(`INSERT OR IGNORE INTO vote_daily (unit, voter, day, dir, ts)
           SELECT unit, voter, 'legacy', dir, ts FROM votes`).run();
-      } catch (e) { /* 老表不存在就跳过 */ }
+      }
       await db.prepare(`INSERT OR REPLACE INTO meta (k, v) VALUES ('mig_daily_1', '1')`).run();
     }
-    return true;
-  })().catch((e) => { schemaReady = null; throw e; });
-  return schemaReady;
+    schemaReady = true;
 }
 
 // 计数＝vote_daily 全表累计；同时把「今天」的票顺便查出来，供前端显示自己投过没
@@ -94,7 +92,8 @@ export default {
     const db = env.DB;
     if (!db) return json({ ok: false, error: 'DB 未绑定' }, 500);
     const salt = env.VOTE_SALT || 'change-me';
-    await ensureSchema(db);
+    try {
+      await ensureSchema(db);
 
     if (req.method === 'GET' && url.pathname === '/api/votes') {
       const ids = (url.searchParams.get('ids') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 60);
@@ -135,5 +134,9 @@ export default {
     }
 
     return json({ ok: false, error: 'not found' }, 404);
+    } catch (error) {
+      console.error('Vote API failure', error);
+      return json({ ok: false, error: '投票服务暂时不可用' }, 503);
+    }
   },
 };
