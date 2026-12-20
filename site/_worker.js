@@ -96,7 +96,7 @@ async function feedback(req, env) {
     return json({ok:false,error:'请输入 1–500 字留言'}, 400);
   }
   const db = env.DB;
-  const voter = await voterId(req, 'feedback:' + env.VOTE_SALT);
+  const voter = await voterId(req, 'feedback:' + env.FEEDBACK_MAIL_SECRET);
   const now = Date.now();
   await db.prepare(`CREATE TABLE IF NOT EXISTS feedback (
     id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, voter TEXT NOT NULL,
