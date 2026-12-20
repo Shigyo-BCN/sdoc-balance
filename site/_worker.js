@@ -77,10 +77,59 @@ async function counts(db, ids, voter) {
   return out;
 }
 
+async function feedback(req, env) {
+  if (req.method !== 'POST') return json({ok:false,error:'请求方式错误'}, 405);
+  if (!env.FEEDBACK_MAIL_URL || !env.FEEDBACK_MAIL_SECRET || !env.VOTE_SALT) {
+    return json({ok:false,error:'反馈暂时不可用，请稍后再试'}, 503);
+  }
+  const origin = req.headers.get('Origin');
+  if (origin && !['https://sdoc-balance-web.pages.dev','https://shigyo-bcn.github.io'].includes(origin)) {
+    return json({ok:false,error:'来源无效'}, 403);
+  }
+  const raw = await req.text();
+  if (raw.length > 4096) return json({ok:false,error:'留言过长'}, 400);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ok:false,error:'留言格式错误'}, 400); }
+  const id = body?.id;
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || !message || message.length > 500) {
+    return json({ok:false,error:'请输入 1–500 字留言'}, 400);
+  }
+  const db = env.DB;
+  const voter = await voterId(req, 'feedback:' + env.VOTE_SALT);
+  const now = Date.now();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, voter TEXT NOT NULL,
+    message TEXT NOT NULL, mail_sent INTEGER NOT NULL DEFAULT 0)`).run();
+  await db.prepare(`CREATE INDEX IF NOT EXISTS feedback_voter_time ON feedback(voter, created_at)`).run();
+  await db.prepare(`INSERT OR IGNORE INTO feedback(id, created_at, voter, message)
+    SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM feedback WHERE voter = ? AND created_at > ?) < 3
+    AND (SELECT COUNT(*) FROM feedback WHERE voter = ? AND created_at > ?) < 10`)
+    .bind(id, now, voter, message, voter, now - 60000, voter, now - 86400000).run();
+  const saved = await db.prepare('SELECT * FROM feedback WHERE id = ?').bind(id).first();
+  if (!saved) return json({ok:false,error:'留言太频繁，请稍后再试'}, 429);
+  if (saved.voter !== voter || saved.message !== message) return json({ok:false,error:'留言编号冲突，请重新输入'}, 409);
+  if (!saved.mail_sent) {
+    try {
+      const response = await fetch(env.FEEDBACK_MAIL_URL, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({secret:env.FEEDBACK_MAIL_SECRET,id,message,createdAt:new Date(saved.created_at).toISOString()}),
+        signal:AbortSignal.timeout(20000),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error('mail pending');
+      await db.prepare('UPDATE feedback SET mail_sent = 1 WHERE id = ?').bind(id).run();
+    } catch {
+      return json({ok:false,error:'留言已保存，邮件暂未送达，请点击发送重试。'}, 503);
+    }
+  }
+  return json({ok:true});
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const isApi = url.pathname === '/api/votes' || url.pathname === '/api/vote';
+    const isApi = url.pathname === '/api/votes' || url.pathname === '/api/vote' || url.pathname === '/api/feedback';
 
     if (!isApi) {
       // 其余请求交给静态资源（index.html）
@@ -91,6 +140,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const db = env.DB;
     if (!db) return json({ ok: false, error: 'DB 未绑定' }, 500);
+    if (url.pathname === '/api/feedback') {
+      try { return await feedback(req, env); }
+      catch { return json({ok:false,error:'反馈暂时不可用，请稍后再试'}, 503); }
+    }
     const salt = env.VOTE_SALT || 'change-me';
     try {
       await ensureSchema(db);
