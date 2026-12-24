@@ -290,12 +290,44 @@ input:focus{border-color:var(--accent)}
 .fbcontacts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:15px;color:#8a8a8f;font-size:12px;line-height:1.6}.fbcontacts a{color:#777b83!important;text-decoration:none}.fbcontacts a:hover{text-decoration:underline;color:var(--accent)!important}.fbcontact-divider{color:#c3c3c7}
 .fbcontacts{display:grid;grid-template-columns:1fr;justify-content:start;gap:4px;margin-top:14px;padding-top:12px;border-top:1px solid #efeff1}.fbcontacts>div{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:baseline;gap:8px}.fbcontacts>div>span:first-child{color:#929297}.fbcontacts>div>a,.fbcontacts>div>span:last-child{color:#67676d!important;overflow-wrap:anywhere}.fbcontacts>div>a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:#c8c8cf}
 #fbbox{max-height:calc(100dvh - 40px);overflow:auto}#fbbox .fbhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}#fbsuccess .fbok{margin-top:12px}
+</style><style id="xmas-style">
+.xmas-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
+.xmas-title-row h1{display:inline-flex;align-items:center;gap:8px;margin:0;min-width:0;flex-wrap:wrap}
+.xmas-tree{width:22px;height:24px;flex:none;transform-origin:center bottom;filter:drop-shadow(0 1px 1px rgba(0,0,0,.06))}
+.xmas-star{transform-box:fill-box;transform-origin:center;animation:xmas-twinkle 3.6s ease-in-out infinite}
+.xmas-orn{animation:xmas-glow 4.8s ease-in-out infinite}
+.xmas-orn.o2{animation-delay:-1.6s}
+.xmas-orn.o3{animation-delay:-3.2s}
+.xmas-toggle{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:#5c6b82;font:inherit;font-size:11px;line-height:1.2;cursor:pointer;user-select:none;transition:background .15s,border-color .15s,color .15s}
+.xmas-toggle:hover{background:#f2f6ff;border-color:#c8d9f5;color:#2f5fa8}
+.xmas-toggle[aria-pressed="true"]{background:#eef4ff;border-color:#c9dcff;color:#1b4f9c}
+.xmas-toggle[aria-pressed="false"]{opacity:.75}
+#xmas-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50;transition:opacity .45s ease}
+#xmas-snow.off{opacity:0}
+@keyframes xmas-twinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.65;transform:scale(.88)}}
+@keyframes xmas-glow{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.xmas-star,.xmas-orn{animation:none}}
+@media (max-width:560px){
+  .xmas-title-row{align-items:flex-start}
+  .xmas-toggle{padding:3px 8px;font-size:10.5px}
+}
 </style></head><body>
 <div class="wrap">
-<h1>阿秋的数据小站</h1>
+<div class="xmas-title-row"><h1><svg class="xmas-tree" viewBox="0 0 24 26" fill="none" aria-hidden="true">
+  <rect x="10.2" y="20.5" width="3.6" height="4" rx="1" fill="#8d6242"/>
+  <path d="M12 4.8L5.2 13.2h13.6L12 4.8z" fill="#3a8a5e"/>
+  <path d="M12 9.4L3.8 18.6h16.4L12 9.4z" fill="#2f7d52"/>
+  <path d="M12 13.6L2.8 21.4h18.4L12 13.6z" fill="#276e47"/>
+  <circle class="xmas-orn o1" cx="9.6" cy="14.5" r="1.15" fill="#e05353"/>
+  <circle class="xmas-orn o2" cx="14.8" cy="17.3" r="1.1" fill="#f2b84b"/>
+  <circle class="xmas-orn o3" cx="8.2" cy="19.3" r="1.05" fill="#5c9cf5"/>
+  <circle class="xmas-orn o2" cx="13.2" cy="11.2" r=".9" fill="#f2b84b"/>
+  <path class="xmas-star" d="M12 0.8l1.05 2.12 2.34.34-1.7 1.65.4 2.33L12 6.14l-2.09 1.1.4-2.33-1.7-1.65 2.34-.34L12 .8z" fill="#f5b83d"/>
+</svg><span>阿秋的数据小站</span></h1><button type="button" id="xmasToggle" class="xmas-toggle" aria-pressed="true" title="开关飘雪特效">❄ 飘雪</button></div>
 <div class="sub">数据源：运营方腾讯文档「改动汇总」＋「历史改动」 · 覆盖 <span id="cov"></span></div>
 <div class="note">更新日志：
 <ul class="changelog">
+<li>圣诞节快乐</li>
 <li>更新 12 月 24 日第 52 周平衡改动，涉及 6 台机体、11 条调整。</li>
 <li>「只看本期」更新为 12 月 24 日名单，共 4 台机体。</li>
 <li>新增四台扭蛋机体的卡片。</li>
@@ -1348,4 +1380,139 @@ const patchPanel=document.querySelector('.trend-patch-details');let activePatch=
 
 const comparePicker=trendDialog.querySelector('.trend-compare-picker');const compareSearch=comparePicker.querySelector('input');const compareResults=comparePicker.querySelector('.trend-compare-results');const compareAdd=trendDialog.querySelector('.trend-add-compare');const compareLegend=trendDialog.querySelector('.trend-compare-legend');function resetComparison(){comparePicker.hidden=true;compareLegend.hidden=true;compareAdd.setAttribute('aria-expanded','false');compareAdd.textContent='＋ 添加对比';compareSearch.value='';compareResults.replaceChildren();}function renderCompareResults(){const q=canon(compareSearch.value).trim();compareResults.replaceChildren();if(!q)return;const candidates=DATA.units.filter(u=>u!==activeTrendUnit&&u.wr&&TREND_HISTORY[String(u.wr.id)]&&String(u.wr.id)!==String(activeTrendUnit?.wr.id)&&(!q||[u.name,...(u.nick||[]),...(u.alias||[])].some(s=>canon(s).includes(q)))).slice(0,12);if(!candidates.length){const p=document.createElement('p');p.textContent='没有找到匹配的机体';compareResults.append(p);return;}for(const u of candidates){const b=document.createElement('button');b.type='button';b.textContent=u.name+(u.rank?'　'+u.rank:'');b.onclick=()=>{comparisonUnit=u;comparePicker.hidden=true;compareAdd.setAttribute('aria-expanded','false');compareAdd.textContent='更换对比';compareLegend.hidden=false;compareLegend.querySelector('.trend-main-label').textContent=activeTrendUnit.name;compareLegend.querySelector('.trend-compare-label').textContent=u.name;closePatch();updateTrendChart();};compareResults.append(b);}}compareAdd.addEventListener('click',()=>{comparePicker.hidden=!comparePicker.hidden;compareAdd.setAttribute('aria-expanded',String(!comparePicker.hidden));if(!comparePicker.hidden){compareSearch.value='';renderCompareResults();compareSearch.focus({preventScroll:true});}});compareSearch.addEventListener('input',renderCompareResults);compareLegend.querySelector('button').addEventListener('click',()=>{comparisonUnit=null;resetComparison();closePatch();updateTrendChart();});
 
+</script><canvas id="xmas-snow" aria-hidden="true"></canvas>
+<script id="xmas-script">
+(() => {
+  const canvas = document.getElementById("xmas-snow");
+  const toggle = document.getElementById("xmasToggle");
+  if (!canvas || !toggle) return;
+  const ctx = canvas.getContext("2d");
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let enabled = !reduceMotion;
+  let raf = 0;
+  let w = 0, h = 0, dpr = 1;
+  let flakes = [];
+  let last = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function makeFlake(randomY) {
+    const isCrystal = Math.random() < 0.24;
+    const size = isCrystal ? (4 + Math.random() * 3.8) : (1.6 + Math.random() * 2.6);
+    return {
+      x: Math.random() * w,
+      y: randomY ? Math.random() * h : -10 - Math.random() * 40,
+      r: size,
+      crystal: isCrystal,
+      vy: (isCrystal ? 18 : 22) + Math.random() * 24,
+      vx: (Math.random() - 0.5) * 10,
+      swayAmp: 0.25 + Math.random() * 0.55,
+      swayFreq: 0.6 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI,
+      vrot: (Math.random() - 0.5) * 0.65,
+      alpha: isCrystal ? (0.28 + Math.random() * 0.24) : (0.22 + Math.random() * 0.30),
+      hue: Math.random() < 0.5 ? "128,168,224" : "156,190,236"
+    };
+  }
+
+  function initFlakes() {
+    const count = Math.min(34, Math.max(18, Math.round(w / 46)));
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+  }
+
+  function drawCrystal(x, y, r, rot, alpha, rgb) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = "rgba(" + rgb + "," + alpha + ")";
+    ctx.lineWidth = Math.max(0.9, r * 0.14);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.stroke();
+      const b = r * 0.56;
+      const t = r * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(0, -b);
+      ctx.lineTo(-t, -b - t * 0.72);
+      ctx.moveTo(0, -b);
+      ctx.lineTo(t, -b - t * 0.72);
+      ctx.stroke();
+      ctx.rotate(Math.PI / 3);
+    }
+    ctx.restore();
+  }
+
+  function step(now) {
+    if (!enabled || document.hidden) { raf = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now;
+    ctx.clearRect(0, 0, w, h);
+    const t = now * 0.001;
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(t * f.swayFreq + f.phase) * f.swayAmp * 18) * dt;
+      f.rot += f.vrot * dt;
+      if (f.y > h + 16) {
+        flakes[i] = makeFlake(false);
+        continue;
+      }
+      if (f.x < -16) f.x = w + 12;
+      if (f.x > w + 16) f.x = -12;
+      if (f.crystal) {
+        drawCrystal(f.x, f.y, f.r, f.rot, f.alpha, f.hue);
+      } else {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(" + f.hue + "," + f.alpha + ")";
+        ctx.fill();
+      }
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  function syncUI() {
+    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.textContent = enabled ? "❄ 飘雪" : "❄ 已关";
+    canvas.classList.toggle("off", !enabled);
+    if (enabled && !document.hidden && !raf) {
+      last = 0;
+      raf = requestAnimationFrame(step);
+    } else if (!enabled && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  resize();
+  initFlakes();
+  syncUI();
+
+  toggle.addEventListener("click", () => {
+    enabled = !enabled;
+    syncUI();
+  });
+  window.addEventListener("resize", () => {
+    const prevW = w;
+    resize();
+    if (Math.abs(w - prevW) > 120) initFlakes();
+  }, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && enabled && !raf) {
+      last = 0;
+      raf = requestAnimationFrame(step);
+    }
+  });
+})();
 </script></body></html>
