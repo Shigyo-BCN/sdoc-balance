@@ -126,10 +126,42 @@ async function feedback(req, env) {
   return json({ok:true});
 }
 
+// 自动更新失败通知：Windows 定时任务带 token 调用，经现有 GAS 发信通道发给站主
+// token = sha256('sdbal-alert:' + VOTE_SALT)，本地存于 Balance/secrets.local.json 的 alert.token
+async function alertMail(req, env) {
+  if (req.method !== 'POST') return json({ ok: false, error: '请求方式错误' }, 405);
+  if (!env.FEEDBACK_MAIL_URL || !env.FEEDBACK_MAIL_SECRET || !env.VOTE_SALT) {
+    return json({ ok: false, error: '通知暂时不可用' }, 503);
+  }
+  let body;
+  try { body = await req.json(); } catch { return json({ ok: false, error: 'bad json' }, 400); }
+  if (!body || typeof body.token !== 'string' || typeof body.message !== 'string') {
+    return json({ ok: false, error: 'token 与 message 必填' }, 400);
+  }
+  const expected = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sdbal-alert:' + env.VOTE_SALT));
+  const expectedHex = [...new Uint8Array(expected)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (body.token !== expectedHex) return json({ ok: false, error: 'forbidden' }, 403);
+  const message = body.message.trim();
+  if (!message || message.length > 4000) return json({ ok: false, error: '信息长度不符合要求' }, 400);
+  const id = crypto.randomUUID();
+  try {
+    const response = await fetch(env.FEEDBACK_MAIL_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: env.FEEDBACK_MAIL_SECRET, id, message, createdAt: new Date().toISOString(), kind: 'alert' }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error('mail failed');
+    return json({ ok: true });
+  } catch {
+    return json({ ok: false, error: '通知邮件发送失败' }, 502);
+  }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const isApi = url.pathname === '/api/votes' || url.pathname === '/api/vote' || url.pathname === '/api/feedback';
+    const isApi = url.pathname === '/api/votes' || url.pathname === '/api/vote' || url.pathname === '/api/feedback' || url.pathname === '/api/alert';
 
     if (!isApi) {
       // 其余请求交给静态资源（index.html）
@@ -138,6 +170,10 @@ export default {
     }
 
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (url.pathname === '/api/alert') {
+      try { return await alertMail(req, env); }
+      catch { return json({ ok: false, error: '通知暂时不可用' }, 503); }
+    }
     const db = env.DB;
     if (!db) return json({ ok: false, error: 'DB 未绑定' }, 500);
     if (url.pathname === '/api/feedback') {
